@@ -1,0 +1,99 @@
+<div class="page-content">
+  <div class="page-eyebrow"><span>OPTION 4</span> / QUICK MOVE</div>
+  <h1>Move a row to either end</h1>
+  <p class="page-intro">
+    Move any request straight to the top or bottom of the list. Changes save
+    locally after a simulated two-second request.
+  </p>
+
+  @if (isLoading) {
+    <div class="request-status" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      Saving {{ loadingRequestName }}…
+      <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback success" role="status" aria-live="polite">
+      {{ successMessage }}
+    </div>
+  }
+  @if (errorMessage) {
+    <div class="feedback error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <section class="table-panel" aria-labelledby="table-title">
+    <div class="panel-heading">
+      <div>
+        <div class="panel-kicker">PROOF OF CONCEPT</div>
+        <h2 id="table-title">Service requests</h2>
+      </div>
+      <span class="entry-count">{{ requests.length.toString().padStart(2, '0') }} ENTRIES</span>
+    </div>
+
+    @if (requests.length > 0) {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">POSITION</th>
+              <th scope="col">REQUEST</th>
+              <th scope="col">OWNER</th>
+              <th scope="col">QUICK MOVE</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of requests; track request.id; let index = $index) {
+              <tr [class.updating]="loadingRequestId === request.id">
+                <td>
+                  <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                </td>
+                <td>
+                  <span class="request-name">{{ request.name }}</span>
+                  <span class="request-id">{{ request.id }}</span>
+                </td>
+                <td class="owner-cell">{{ request.owner }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="move-button"
+                      [disabled]="isLoading || index === 0"
+                      [attr.aria-label]="'Move ' + request.name + ' to the top'"
+                      (click)="moveToPosition(request.id, 1)"
+                    >
+                      <svg class="move-icon" aria-hidden="true" viewBox="0 0 16 16">
+                        <path d="M3 3h10M8 13V5m-3 3 3-3 3 3" />
+                      </svg>
+                      Top
+                    </button>
+                    <button
+                      type="button"
+                      class="move-button"
+                      [disabled]="isLoading || index === requests.length - 1"
+                      [attr.aria-label]="'Move ' + request.name + ' to the bottom'"
+                      (click)="moveToPosition(request.id, requests.length)"
+                    >
+                      <svg class="move-icon" aria-hidden="true" viewBox="0 0 16 16">
+                        <path d="M3 13h10M8 3v8m-3-3 3 3 3-3" />
+                      </svg>
+                      Bottom
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!errorMessage) {
+      <div class="empty-state">No requests are available.</div>
+    }
+
+    <div class="table-note">
+      <span class="note-icon" aria-hidden="true">i</span>
+      Use the arrows to quickly move an entry to either end of the list.
+    </div>
+  </section>
+</div>

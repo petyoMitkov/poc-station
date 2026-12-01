@@ -246,6 +246,7 @@ h1 {
   color: #162d41;
   font-size: clamp(2.3rem, 4vw, 3.2rem);
   font-weight: 600;
+  line-height: 1.12;
   letter-spacing: 0.01em;
 }
 
@@ -604,6 +605,10 @@ tbody tr.updating {
 
   .page-content {
     padding-top: 2.3rem;
+  }
+
+  h1 {
+    font-size: clamp(1.9rem, 8vw, 2.7rem);
   }
 
   .request-status {

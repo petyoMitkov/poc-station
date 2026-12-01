@@ -38,6 +38,14 @@ export const routes: Routes = [
             (component) => component.OptionThree,
           ),
       },
+      {
+        path: 'option-4',
+        title: 'Option 4 · Quick move',
+        loadComponent: () =>
+          import('./features/reorder-table/pages/option-four/option-four').then(
+            (component) => component.OptionFour,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -73,4 +73,24 @@ describe('App', () => {
       'Option 2',
     );
   });
+
+  it('should show Option 4 with quick-move actions', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/reorder-table-entries/option-4');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain(
+      'Move a row to either end',
+    );
+    expect(compiled.querySelectorAll('tbody tr')).toHaveLength(40);
+    expect(compiled.querySelectorAll('tbody .move-button')).toHaveLength(80);
+    expect(compiled.querySelector('[aria-current="page"]')?.textContent).toContain(
+      'Option 4',
+    );
+    expect(compiled.querySelector('.undo-button')).toBeNull();
+  });
 });
