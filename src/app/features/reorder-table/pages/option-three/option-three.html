@@ -8,6 +8,7 @@
 
   @if (isLoading) {
     <div class="request-status" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
       Saving {{ loadingRequestName }}…
       <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
     </div>
@@ -59,6 +60,12 @@
                     title="Drag to reorder"
                   ></span>
                   <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                  @if (loadingRequestId === request.id) {
+                    <span class="row-loading" role="status" aria-live="polite">
+                      <span class="row-spinner" aria-hidden="true"></span>
+                      Saving
+                    </span>
+                  }
                 </td>
                 <td class="request-cell">
                   <span class="request-name">{{ request.name }}</span>

@@ -71,6 +71,33 @@ h1 {
   font-size: 0.54rem;
 }
 
+.spinner,
+.row-spinner {
+  box-sizing: border-box;
+  border: 2px solid #c3dedf;
+  border-top-color: #167f90;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.row-spinner {
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .feedback.success {
   border-color: #d3e8dc;
   background: #f2faf5;
@@ -201,6 +228,17 @@ tbody tr.drag-placeholder td {
 
 tbody tr.updating {
   background: #f2f9fa;
+}
+
+.row-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: 0.55rem;
+  color: #188099;
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 tbody tr[cdkDrag] {

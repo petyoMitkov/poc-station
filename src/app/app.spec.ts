@@ -42,7 +42,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Option 1');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Move one row at a time');
     expect(compiled.querySelector('[aria-current="page"]')?.textContent).toContain(
       'Option 1',
     );
@@ -66,7 +66,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Set the position');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Set an exact position');
     expect(compiled.querySelectorAll('tbody tr')).toHaveLength(40);
     expect(compiled.querySelectorAll('tbody input[type="number"]')).toHaveLength(40);
     expect(compiled.querySelector('[aria-current="page"]')?.textContent).toContain(
