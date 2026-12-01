@@ -6,16 +6,16 @@
     </a>
 
     <a class="back-link" routerLink="/">
-      <span aria-hidden="true">←</span> All projects
+      <span aria-hidden="true">←</span> All Labs
     </a>
 
-    <div class="sidebar-section-label">PROJECT</div>
+    <div class="sidebar-section-label">LAB</div>
     <div class="sidebar-project">
       <span class="project-indicator" aria-hidden="true"></span>
       <span>Reorder table entries</span>
     </div>
 
-    <nav aria-label="Project navigation">
+    <nav aria-label="Lab navigation">
       <a
         class="nav-link"
         routerLink="/reorder-table-entries"
@@ -65,10 +65,13 @@
   <main class="main-panel">
     <header class="topbar">
       <div class="breadcrumb">
-        <span>PROJECTS</span><span class="breadcrumb-separator">/</span>
+        <span>LABS</span><span class="breadcrumb-separator">/</span>
         <span>REORDER TABLE ENTRIES</span>
       </div>
-      <span class="prototype-badge"><span></span> INTERACTIVE POC</span>
+      <div class="topbar-actions">
+        <span class="prototype-badge"><span></span> INTERACTIVE POC</span>
+        <app-github-link />
+      </div>
     </header>
 
     <router-outlet />

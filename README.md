@@ -1,6 +1,6 @@
 # poc-station
 
-Problem-based playground project for testing proof-of-concept solutions and patterns. This project is built with Angular and Angular Material.
+Problem-based playground lab for testing proof-of-concept solutions and patterns. This lab is built with Angular and Angular Material.
 
 Deployed at: https://poc-station.netlify.app/
 
@@ -19,7 +19,7 @@ Open `http://localhost:4200/`. The application reloads automatically when source
 
 ## Workspace
 
-The home page is a project directory for experiments. Select **Reorder table entries** to open the interactive PoC:
+The home page is a lab directory for experiments. Select **Reorder table entries** to open the interactive PoC:
 
 - **Option 1** moves the shared set of 40 service requests up or down using adjacent-row controls.
 - **Option 2** sets a request's exact position using an inline input, simulates a two-second database update, and saves the reordered list in browser local storage. Both options share the same saved order.
@@ -45,4 +45,4 @@ Run unit tests:
 ng test
 ```
 
-Generate components and other project code with the Angular CLI, for example `ng generate component component-name`.
+Generate components and other lab code with the Angular CLI, for example `ng generate component component-name`.

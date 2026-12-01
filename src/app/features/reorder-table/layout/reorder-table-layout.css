@@ -217,6 +217,12 @@ nav {
   white-space: nowrap;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 @media (max-width: 760px) {
   .app-shell {
     grid-template-columns: 205px minmax(0, 1fr);
@@ -271,6 +277,7 @@ nav {
   }
 
   .prototype-badge {
-    font-size: 0.45rem;
+    display: none;
   }
+
 }

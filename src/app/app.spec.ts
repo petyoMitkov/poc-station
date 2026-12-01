@@ -11,7 +11,7 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should render the project directory on the home route', async () => {
+  it('should render the lab directory on the home route', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
 
@@ -24,8 +24,13 @@ describe('App', () => {
       'Ideas intoworking prototypes.',
     );
     expect(compiled.textContent).toContain('Reorder table entries');
-    expect(compiled.textContent).toContain('01 PROJECT');
+    expect(compiled.textContent).toContain('01 LAB');
     expect(compiled.textContent).not.toContain('Angular Material Playground');
+    expect(
+      compiled.querySelector<HTMLAnchorElement>(
+        'a.github-link[href="https://github.com/petyoMitkov/poc-station"]',
+      )?.target,
+    ).toBe('_blank');
   });
 
   it('should show Option 1 on the reorder-table route', async () => {
@@ -42,12 +47,12 @@ describe('App', () => {
       'Option 1',
     );
     const backLink = compiled.querySelector('.back-link');
-    const projectLabel = compiled.querySelector('.sidebar-section-label');
-    if (!backLink || !projectLabel) {
-      throw new Error('Sidebar project navigation is missing.');
+    const labLabel = compiled.querySelector('.sidebar-section-label');
+    if (!backLink || !labLabel) {
+      throw new Error('Sidebar lab navigation is missing.');
     }
     expect(
-      backLink.compareDocumentPosition(projectLabel) &
+      backLink.compareDocumentPosition(labLabel) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });

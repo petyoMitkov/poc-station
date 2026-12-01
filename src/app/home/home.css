@@ -70,6 +70,12 @@
   font-size: 0.65rem;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .status-dot {
   width: 7px;
   height: 7px;
@@ -315,7 +321,7 @@ h1 span {
   }
 
   .topbar-meta {
-    font-size: 0.52rem;
+    display: none;
   }
 
   .home-content {

@@ -1,0 +1,46 @@
+:host {
+  display: inline-flex;
+}
+
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0 0.7rem;
+  border: 1px solid #dfe6ec;
+  border-radius: 7px;
+  background: #fff;
+  color: #345166;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.github-link svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  border-color: #9dc2cf;
+  background: #edf4f6;
+  color: #146b82;
+}
+
+.github-link:focus-visible {
+  outline: 3px solid rgb(20 128 153 / 24%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .github-link span {
+    display: none;
+  }
+}
