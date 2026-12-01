@@ -4,6 +4,8 @@ Problem-based playground project for testing proof-of-concept solutions and patt
 
 Deployed at: https://poc-station.netlify.app/
 
+Netlify serves the Angular app through a SPA fallback configured in `public/_redirects`, so direct visits and page refreshes on nested routes load the app correctly.
+
 ## Development server
 
 Install dependencies and start the development server:
