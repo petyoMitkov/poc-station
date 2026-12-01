@@ -30,6 +30,14 @@ export const routes: Routes = [
             (component) => component.OptionTwo,
           ),
       },
+      {
+        path: 'option-3',
+        title: 'Option 3 · Drag to reorder',
+        loadComponent: () =>
+          import('./features/reorder-table/pages/option-three/option-three').then(
+            (component) => component.OptionThree,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

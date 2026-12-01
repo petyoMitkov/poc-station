@@ -1,0 +1,94 @@
+<div class="page-content">
+  <div class="page-eyebrow"><span>OPTION 3</span> / DRAG AND DROP</div>
+  <h1>Drag rows into order</h1>
+  <p class="page-intro">
+    Drag any part of a row to move it. Changes save locally after a simulated
+    two-second request.
+  </p>
+
+  @if (isLoading) {
+    <div class="request-status" role="status" aria-live="polite">
+      Saving {{ loadingRequestName }}…
+      <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback success" role="status" aria-live="polite">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="feedback error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <section class="table-panel" aria-labelledby="table-title">
+    <div class="panel-heading">
+      <div>
+        <div class="panel-kicker">PROOF OF CONCEPT</div>
+        <h2 id="table-title">Service requests</h2>
+      </div>
+      <span class="entry-count">{{ requests.length.toString().padStart(2, '0') }} ENTRIES</span>
+    </div>
+
+    @if (requests.length > 0) {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ORDER</th>
+              <th scope="col">REQUEST</th>
+              <th scope="col">OWNER</th>
+            </tr>
+          </thead>
+          <tbody
+            cdkDropList
+            [cdkDropListData]="requests"
+            [cdkDropListDisabled]="isLoading"
+            (cdkDropListDropped)="dropRequest($event)"
+          >
+            @for (request of requests; track request.id; let index = $index) {
+              <tr
+                cdkDrag
+                [cdkDragData]="request"
+                [cdkDragDisabled]="isLoading"
+                [class.updating]="loadingRequestId === request.id"
+              >
+                <td class="order-cell">
+                  <span
+                    class="drag-handle"
+                    aria-hidden="true"
+                    title="Drag to reorder"
+                  ></span>
+                  <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                </td>
+                <td>
+                  <span class="request-name">{{ request.name }}</span>
+                  <span class="request-id">{{ request.id }}</span>
+                </td>
+                <td class="owner-cell">{{ request.owner }}</td>
+                <ng-template cdkDragPlaceholder>
+                  <tr class="drag-placeholder"><td colspan="3"></td></tr>
+                </ng-template>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!errorMessage) {
+      <div class="empty-state">No requests are available.</div>
+    }
+
+    <div class="table-note">
+      <span class="note-icon" aria-hidden="true">i</span>
+      Drag anywhere on a row to move it. The dotted marker indicates draggable rows.
+    </div>
+  </section>
+
+  <div class="design-note">
+    <span class="note-marker" aria-hidden="true"></span>
+    <p>
+      <strong>Scale note</strong> &nbsp; Works well when the ordered list is visible together.
+      For very large or paged datasets, persist sortable rank values server-side instead of
+      rewriting the full list.
+    </p>
+  </div>
+</div>
