@@ -60,13 +60,32 @@
                   ></span>
                   <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
                 </td>
-                <td>
+                <td class="request-cell">
                   <span class="request-name">{{ request.name }}</span>
                   <span class="request-id">{{ request.id }}</span>
                 </td>
                 <td class="owner-cell">{{ request.owner }}</td>
+                <ng-template cdkDragPreview [matchSize]="true">
+                  <table>
+                    <tbody>
+                      <tr>
+                        <td class="order-cell">
+                          <span class="drag-handle" aria-hidden="true"></span>
+                          <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                        </td>
+                        <td class="request-cell">
+                          <span class="request-name">{{ request.name }}</span>
+                          <span class="request-id">{{ request.id }}</span>
+                        </td>
+                        <td class="owner-cell">{{ request.owner }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </ng-template>
                 <ng-template cdkDragPlaceholder>
-                  <tr class="drag-placeholder"><td colspan="3"></td></tr>
+                  <tr class="drag-placeholder">
+                    <td colspan="3">Drop here</td>
+                  </tr>
                 </ng-template>
               </tr>
             }
