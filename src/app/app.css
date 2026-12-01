@@ -1,0 +1,20 @@
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+main {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 64px);
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+mat-card {
+  width: min(100%, 36rem);
+}
+
+mat-card-actions {
+  padding: 0 1rem 1rem;
+}
