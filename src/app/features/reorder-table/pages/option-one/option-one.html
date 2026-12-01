@@ -1,0 +1,89 @@
+<div class="page-content">
+      <div class="page-eyebrow"><span>OPTION 1</span> / TABLE CONTROLS</div>
+      <h1>Move one row at a time</h1>
+      <p class="page-intro">
+        Use the row arrows to move a request up or down. Changes save locally
+        after a simulated two-second request.
+      </p>
+
+      @if (isLoading) {
+        <div class="request-status" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          Saving {{ loadingEntryName }}…
+          <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
+        </div>
+      }
+
+      @if (successMessage) {
+        <div class="feedback success" role="status" aria-live="polite">{{ successMessage }}</div>
+      }
+
+      @if (errorMessage) {
+        <div class="feedback error" role="alert">{{ errorMessage }}</div>
+      }
+
+      <section class="table-panel" aria-labelledby="table-title">
+        <div class="panel-heading">
+          <div>
+            <div class="panel-kicker">PROOF OF CONCEPT</div>
+            <h2 id="table-title">Service requests</h2>
+          </div>
+          <span class="entry-count">{{ entries.length.toString().padStart(2, '0') }} ENTRIES</span>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">POSITION</th>
+                <th scope="col">REQUEST</th>
+                <th scope="col">OWNER</th>
+                <th scope="col" class="controls-heading">REORDER</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of entries; track entry.id; let index = $index) {
+                <tr [class.updating]="loadingEntryId === entry.id">
+                  <td class="position-cell">
+                    <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                  </td>
+                  <td>
+                    <span class="request-name">{{ entry.name }}</span>
+                    <span class="request-id">{{ entry.id }}</span>
+                  </td>
+                  <td class="owner-cell">{{ entry.owner }}</td>
+                  <td>
+                    <div class="row-controls">
+                      <button
+                        type="button"
+                        class="move-button"
+                        [disabled]="isLoading || index === 0"
+                        [attr.aria-label]="'Move ' + entry.name + ' up'"
+                        (click)="moveEntry(entry.id, -1)"
+                      >↑</button>
+                      <button
+                        type="button"
+                        class="move-button"
+                        [disabled]="isLoading || index === entries.length - 1"
+                        [attr.aria-label]="'Move ' + entry.name + ' down'"
+                        (click)="moveEntry(entry.id, 1)"
+                      >↓</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-note">
+          <span class="note-icon" aria-hidden="true">i</span>
+          Use the arrow controls to adjust an entry's position.
+        </div>
+      </section>
+
+      <div class="design-note">
+        <span class="note-marker" aria-hidden="true"></span>
+        <p><strong>Interaction model</strong> &nbsp; Row movement is saved locally after a simulated two-second request.</p>
+      </div>
+</div>

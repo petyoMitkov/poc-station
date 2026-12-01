@@ -1,6 +1,6 @@
 # poc-station
 
-Problem based playground project for testing PoC solutions and patterns. This project is built with Angular and Angular Material.
+Problem-based playground project for testing proof-of-concept solutions and patterns. This project is built with Angular and Angular Material.
 
 ## Development server
 
@@ -13,11 +13,18 @@ ng serve
 
 Open `http://localhost:4200/`. The application reloads automatically when source files change.
 
-## Angular Material
+## Workspace
 
-Angular Material is installed and configured with a Material 3 theme and Roboto typography. The starter screen demonstrates Material toolbar, card, and button components. Import additional Material components in standalone components as needed.
+The home page is a project directory for experiments. Select **Reorder table entries** to open the interactive PoC:
 
-The global theme is configured in `src/material-theme.scss`.
+- **Option 1** moves the shared set of 40 service requests up or down using adjacent-row controls.
+- **Option 2** sets a request's exact position using an inline input, simulates a two-second database update, and saves the reordered list in browser local storage. Both options share the same saved order.
+
+Angular Material is installed and configured with a Material 3 theme and Roboto typography in `src/material-theme.scss`.
+
+## Source structure
+
+The app is organized by feature. `src/app/features/reorder-table/` contains the shared navigation layout, the two option pages, local-storage data access, and the request model. Add another table-ordering approach under `pages/` and attach it as a child route of the feature layout.
 
 ## Build and tests
 

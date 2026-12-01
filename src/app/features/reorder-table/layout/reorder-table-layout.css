@@ -1,0 +1,276 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  color: #1b2e40;
+  font-family: Inter, Roboto, sans-serif;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  background: #f6f8fa;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 252px;
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 1.65rem 1.2rem 1.25rem;
+  background: #10283a;
+  color: #d7e2e9;
+  z-index: 2;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 0.35rem;
+  color: #f4f7f9;
+  font-size: 0.96rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #1c8195;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.brand-light {
+  color: #90a5b2;
+  font-weight: 450;
+}
+
+.sidebar-section-label,
+.sidebar-build,
+.breadcrumb,
+.prototype-badge {
+  font-family: "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+  letter-spacing: 0.08em;
+}
+
+.sidebar-section-label {
+  margin: 3.2rem 0 0.8rem;
+  padding-left: 0.45rem;
+  color: #7d96a6;
+  font-size: 0.58rem;
+  font-weight: 600;
+}
+
+.sidebar-project {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.45rem;
+  color: #dce5eb;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.project-indicator {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: #5ec0bb;
+}
+
+nav {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.8rem;
+}
+
+.nav-link {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 0.7rem;
+  border-radius: 6px;
+  color: #a9bac5;
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+}
+
+.nav-link:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid #6cc5ce;
+  outline-offset: 2px;
+}
+
+.nav-link.active {
+  background: #1c3e51;
+  color: #fff;
+}
+
+.nav-index {
+  color: #6eaeb9;
+  font-family: "Roboto Mono", monospace;
+  font-size: 0.62rem;
+}
+
+.nav-arrow {
+  margin-left: auto;
+  color: #71c2ca;
+}
+
+.sidebar-bottom {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: auto;
+}
+
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.45rem;
+  margin-top: 1.1rem;
+  color: #a9bac5;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: #fff;
+}
+
+.sidebar-build {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1rem 0.45rem 0.2rem;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  color: #8299a8;
+  font-size: 0.52rem;
+}
+
+.status-dot,
+.prototype-badge span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #50c48c;
+}
+
+.main-panel {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.topbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 clamp(1.5rem, 5vw, 4.5rem);
+  border-bottom: 1px solid #e4e9ed;
+  background: #fff;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #748596;
+  font-size: 0.59rem;
+}
+
+.breadcrumb-separator {
+  color: #b6c0c9;
+}
+
+.prototype-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #dcece8;
+  border-radius: 4px;
+  background: #f6fbf9;
+  color: #548373;
+  font-size: 0.53rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    grid-template-columns: 205px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    width: 205px;
+    padding-right: 0.85rem;
+    padding-left: 0.85rem;
+  }
+
+  .topbar {
+    padding: 0 1.25rem;
+  }
+}
+
+@media (max-width: 580px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0.8rem 1rem;
+  }
+
+  .main-panel {
+    grid-column: 1;
+  }
+
+  .sidebar-section-label,
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .back-link {
+    margin-top: 0.8rem;
+  }
+
+  nav {
+    margin-top: 0.45rem;
+  }
+
+  .topbar {
+    height: 54px;
+  }
+
+  .breadcrumb {
+    font-size: 0.49rem;
+  }
+
+  .prototype-badge {
+    font-size: 0.45rem;
+  }
+}

@@ -1,0 +1,111 @@
+<div class="page-content">
+      <div class="page-eyebrow"><span>OPTION 2</span> / POSITION INPUT</div>
+      <h1>Set an exact position</h1>
+      <p class="page-intro">
+        Enter a destination number to move a request there. Changes save locally
+        after a simulated two-second request.
+      </p>
+
+      @if (isLoading) {
+        <div class="request-status" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          Saving {{ loadingRequestName }}…
+          <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
+        </div>
+      }
+
+      @if (successMessage) {
+        <div class="feedback success" role="status" aria-live="polite">
+          {{ successMessage }} The new order is saved locally.
+        </div>
+      }
+      @if (errorMessage) {
+        <div class="feedback error" role="alert">{{ errorMessage }}</div>
+      }
+
+      <section class="table-panel" aria-labelledby="table-title">
+        <div class="panel-heading">
+          <div>
+            <div class="panel-kicker">PROOF OF CONCEPT</div>
+            <h2 id="table-title">Service requests</h2>
+          </div>
+          <span class="entry-count">{{ requests.length.toString().padStart(2, '0') }} ENTRIES</span>
+        </div>
+
+        @if (hasLoaded && requests.length > 0) {
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">CURRENT</th>
+                  <th scope="col">REQUEST</th>
+                  <th scope="col">OWNER</th>
+                  <th scope="col">NEW POSITION</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (request of requests; track request.id; let index = $index) {
+                  <tr [class.updating]="loadingRequestId === request.id">
+                    <td>
+                      <span class="position-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                    </td>
+                    <td>
+                      <span class="request-name">{{ request.name }}</span>
+                      <span class="request-id">{{ request.id }}</span>
+                    </td>
+                    <td class="owner-cell">{{ request.owner }}</td>
+                    <td>
+                      <form class="position-form" (ngSubmit)="applyPosition(request.id)">
+                        <label class="visually-hidden" [for]="'position-' + request.id">
+                          New position for {{ request.name }}
+                        </label>
+                        <input
+                          [id]="'position-' + request.id"
+                          [name]="'position-' + request.id"
+                          type="number"
+                          min="1"
+                          [max]="requests.length"
+                          step="1"
+                          required
+                          [ngModel]="positionInputs[request.id]"
+                          (ngModelChange)="positionInputs[request.id] = $event"
+                          [disabled]="isLoading"
+                          [attr.aria-describedby]="'position-help-' + request.id"
+                        />
+                        <span class="visually-hidden" [id]="'position-help-' + request.id">
+                          Enter a whole number from 1 to {{ requests.length }}.
+                        </span>
+                        <button
+                          type="submit"
+                          class="apply-button"
+                          [disabled]="isLoading || !canApplyPosition(request.id)"
+                        >
+                          @if (loadingRequestId === request.id) {
+                            <span class="button-spinner" aria-hidden="true"></span>
+                            Saving
+                          } @else {
+                            Apply
+                          }
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (hasLoaded && !errorMessage) {
+          <div class="empty-state">No requests are available.</div>
+        }
+
+        <div class="table-note">
+          <span class="note-icon" aria-hidden="true">i</span>
+          Positions range from 1 to {{ requests.length }}. Other entries shift to make room.
+        </div>
+      </section>
+
+      <div class="design-note">
+        <span class="note-marker" aria-hidden="true"></span>
+        <p><strong>Interaction model</strong> &nbsp; Set an exact position, then wait for the simulated save to complete.</p>
+      </div>
+</div>
