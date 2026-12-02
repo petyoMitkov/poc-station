@@ -126,6 +126,37 @@ nav {
   color: #fff;
 }
 
+.nav-link.preferred {
+  min-height: 50px;
+  margin-bottom: 0.25rem;
+  border: 1px solid rgb(94 192 187 / 38%);
+  background: rgb(94 192 187 / 10%);
+  color: #eef7f7;
+}
+
+.nav-link.preferred:hover,
+.nav-link.preferred:focus-visible,
+.nav-link.preferred.active {
+  border-color: rgb(94 192 187 / 65%);
+  background: rgb(94 192 187 / 18%);
+}
+
+.nav-label {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.preferred-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: #75d3ca;
+  font-family: "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
 .nav-index {
   color: #6eaeb9;
   font-family: "Roboto Mono", monospace;

@@ -53,7 +53,7 @@
         <span class="nav-arrow" aria-hidden="true">→</span>
       </a>
       <a
-        class="nav-link"
+        class="nav-link preferred"
         routerLink="/reorder-table-entries/option-3-1"
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: true }"
@@ -61,7 +61,10 @@
         #optionThree1Link="routerLinkActive"
       >
         <span class="nav-index">03.1</span>
-        <span>Option 3.1</span>
+        <span class="nav-label">
+          Option 3.1
+          <span class="preferred-badge"><span aria-hidden="true">★</span> PREFERRED</span>
+        </span>
         <span class="nav-arrow" aria-hidden="true">→</span>
       </a>
       <a
