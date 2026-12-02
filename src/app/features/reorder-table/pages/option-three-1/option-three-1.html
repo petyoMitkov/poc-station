@@ -1,0 +1,269 @@
+<div class="page-content">
+  <div class="page-eyebrow"><span>OPTION 3.1</span> / TABLE CONTROLS</div>
+  <h1>Drag with search, sorting &amp; ordering mode toggle</h1>
+  <p class="page-intro">
+    Turn on ordering mode to drag rows. Changes save locally after a simulated two-second request.
+  </p>
+
+  @if (isLoading) {
+    <div class="request-status" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      Saving {{ loadingRequestName }}…
+      <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback success" role="status" aria-live="polite">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="feedback error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <section class="table-panel" aria-labelledby="table-title">
+    <div class="owner-filter-row">
+      <label
+        class="owner-filter"
+        [attr.title]="orderingMode ? 'Search is unavailable while ordering mode is active.' : null"
+      >
+        <span>FILTER BY OWNER</span>
+        <input
+          type="search"
+          aria-label="Filter by owner"
+          placeholder="Search owners"
+          [disabled]="orderingMode"
+          [attr.title]="
+            orderingMode ? 'Search is unavailable while ordering mode is active.' : null
+          "
+          [ngModel]="ownerFilter"
+          (ngModelChange)="updateOwnerFilter($event)"
+        />
+      </label>
+      <div class="ordering-mode-row">
+        <button
+          type="button"
+          class="ordering-toggle"
+          role="switch"
+          aria-label="Ordering mode"
+          [attr.aria-checked]="orderingMode"
+          [class.enabled]="orderingMode"
+          (click)="toggleOrderingMode()"
+        >
+          <span class="toggle-track" aria-hidden="true">
+            <span class="toggle-thumb"></span>
+          </span>
+          <span>{{ orderingMode ? 'On' : 'Off' }}</span>
+        </button>
+        <div>
+          <span class="ordering-mode-title">Ordering mode</span>
+          <span class="ordering-mode-description">
+            Turn on to reorder requests by dragging rows.
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="panel-heading">
+      <div>
+        <div class="panel-kicker">PROOF OF CONCEPT</div>
+        <h2 id="table-title">Service requests</h2>
+      </div>
+      <span class="entry-count">
+        {{ visibleRequests.length.toString().padStart(2, '0') }}
+        @if (visibleRequests.length !== requests.length) {
+          / {{ requests.length.toString().padStart(2, '0') }}
+        }
+        ENTRIES
+      </span>
+    </div>
+
+    @if (visibleRequests.length > 0) {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                [attr.aria-sort]="getSortDirection('order')"
+                [attr.title]="
+                  orderingMode ? 'Sorting is unavailable while ordering mode is active.' : null
+                "
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [disabled]="orderingMode"
+                  [attr.title]="
+                    orderingMode ? 'Sorting is unavailable while ordering mode is active.' : null
+                  "
+                  (click)="sortBy('order')"
+                >
+                  ORDER
+                  <span aria-hidden="true">
+                    {{
+                      getSortDirection('order') === 'ascending'
+                        ? '↑'
+                        : getSortDirection('order') === 'descending'
+                          ? '↓'
+                          : '↕'
+                    }}
+                  </span>
+                </button>
+              </th>
+              <th
+                scope="col"
+                [attr.aria-sort]="getSortDirection('request')"
+                [attr.title]="
+                  orderingMode ? 'Sorting is unavailable while ordering mode is active.' : null
+                "
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [disabled]="orderingMode"
+                  [attr.title]="
+                    orderingMode ? 'Sorting is unavailable while ordering mode is active.' : null
+                  "
+                  (click)="sortBy('request')"
+                >
+                  REQUEST
+                  <span aria-hidden="true">
+                    {{
+                      getSortDirection('request') === 'ascending'
+                        ? '↑'
+                        : getSortDirection('request') === 'descending'
+                          ? '↓'
+                          : '↕'
+                    }}
+                  </span>
+                </button>
+              </th>
+              <th
+                scope="col"
+                [attr.aria-sort]="getSortDirection('owner')"
+                [attr.title]="
+                  orderingMode ? 'Sorting is unavailable while ordering mode is active.' : null
+                "
+              >
+                <button
+                  type="button"
+                  class="sort-button"
+                  [disabled]="orderingMode"
+                  [attr.title]="
+                    orderingMode ? 'Sorting is unavailable while ordering mode is active.' : null
+                  "
+                  (click)="sortBy('owner')"
+                >
+                  OWNER
+                  <span aria-hidden="true">
+                    {{
+                      getSortDirection('owner') === 'ascending'
+                        ? '↑'
+                        : getSortDirection('owner') === 'descending'
+                          ? '↓'
+                          : '↕'
+                    }}
+                  </span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody
+            cdkDropList
+            [cdkDropListData]="visibleRequests"
+            [cdkDropListDisabled]="isDragDisabled"
+            (cdkDropListDropped)="dropRequest($event)"
+          >
+            @for (request of visibleRequests; track request.id) {
+              <tr
+                cdkDrag
+                [cdkDragData]="request"
+                [cdkDragDisabled]="isDragDisabled"
+                [class.updating]="loadingRequestId === request.id"
+                [class.drag-disabled]="isDragDisabled"
+              >
+                <td class="order-cell">
+                  @if (orderingMode) {
+                    <span
+                      class="drag-handle"
+                      cdkDragHandle
+                      aria-hidden="true"
+                      title="Drag to reorder"
+                    ></span>
+                  }
+                  <span class="position-number">{{
+                    getPosition(request).toString().padStart(2, '0')
+                  }}</span>
+                  @if (loadingRequestId === request.id) {
+                    <span class="row-loading" role="status" aria-live="polite">
+                      <span class="row-spinner" aria-hidden="true"></span>
+                      Saving
+                    </span>
+                  }
+                </td>
+                <td class="request-cell">
+                  <span class="request-name">{{ request.name }}</span>
+                  <span class="request-id">{{ request.id }}</span>
+                </td>
+                <td class="owner-cell">{{ request.owner }}</td>
+                <ng-template cdkDragPreview [matchSize]="true">
+                  <table>
+                    <tbody>
+                      <tr>
+                        <td class="order-cell">
+                          @if (orderingMode) {
+                            <span class="drag-handle" aria-hidden="true"></span>
+                          }
+                          <span class="position-number">{{
+                            getPosition(request).toString().padStart(2, '0')
+                          }}</span>
+                        </td>
+                        <td class="request-cell">
+                          <span class="request-name">{{ request.name }}</span>
+                          <span class="request-id">{{ request.id }}</span>
+                        </td>
+                        <td class="owner-cell">{{ request.owner }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </ng-template>
+                <ng-template cdkDragPlaceholder>
+                  <tr class="drag-placeholder">
+                    <td colspan="3">Drop here</td>
+                  </tr>
+                </ng-template>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!errorMessage) {
+      <div class="empty-state">
+        @if (ownerFilter.trim()) {
+          No requests match this owner.
+        } @else {
+          No requests are available.
+        }
+      </div>
+    }
+
+    <div class="table-note">
+      <span class="note-icon" aria-hidden="true">i</span>
+      @if (!orderingMode && !isLoading) {
+        Turn on ordering mode to drag rows. Drag handles appear when ordering is enabled.
+      } @else if (isLoading) {
+        Saving the new order. Reordering is temporarily unavailable.
+      } @else {
+        Drag anywhere on a row to move it. The dotted marker indicates draggable rows.
+      }
+    </div>
+  </section>
+
+  <div class="design-note">
+    <span class="note-marker" aria-hidden="true"></span>
+    <p>
+      <strong>Scale note</strong> &nbsp; Works well when the ordered list is visible together. For
+      very large or paged datasets, persist sortable rank values server-side instead of rewriting
+      the full list.
+    </p>
+  </div>
+</div>

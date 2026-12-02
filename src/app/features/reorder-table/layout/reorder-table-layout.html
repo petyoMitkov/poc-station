@@ -54,6 +54,18 @@
       </a>
       <a
         class="nav-link"
+        routerLink="/reorder-table-entries/option-3-1"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        [attr.aria-current]="optionThree1Link.isActive ? 'page' : null"
+        #optionThree1Link="routerLinkActive"
+      >
+        <span class="nav-index">03.1</span>
+        <span>Option 3.1</span>
+        <span class="nav-arrow" aria-hidden="true">→</span>
+      </a>
+      <a
+        class="nav-link"
         routerLink="/reorder-table-entries/option-4"
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: true }"
