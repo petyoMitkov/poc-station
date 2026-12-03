@@ -23,7 +23,8 @@ The home page is a lab directory for experiments. Select **Reorder table entries
 
 - **Option 1** moves the shared set of 40 service requests up or down using adjacent-row controls.
 - **Option 2** sets a request's exact position using an inline input, simulates a two-second database update, and saves the reordered list in browser local storage. Both options share the same saved order.
-- **Option 3** reorders by dragging rows, with keyboard-friendly move buttons as an alternative. It suits lists visible together; very large or paged datasets should store rank values server-side so each move does not rewrite the entire order.
+- **Option 3** reorders by dragging rows. It suits lists visible together; very large or paged datasets should store rank values server-side so each move does not rewrite the entire order.
+- **Option 3.1** adds search, sorting, and an ordering-mode toggle. In ordering mode, users can move rows with accessible up/down buttons or keep using drag and drop.
 
 Angular Material is installed and configured with a Material 3 theme and Roboto typography in `src/material-theme.scss`.
 

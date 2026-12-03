@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { vi } from 'vitest';
 import { LocalStorageService } from '../../data-access/local-storage.service';
 import { OrderedRequest } from '../../models/ordered-request';
 import { OptionThree1 } from './option-three-1';
@@ -58,14 +59,113 @@ describe('OptionThree1', () => {
     expect(compiled.querySelectorAll('tbody tr[cdkDrag]')).toHaveLength(2);
     expect(compiled.querySelectorAll('tbody [cdkDragHandle]')).toHaveLength(2);
     expect(compiled.querySelectorAll('thead .sort-button:disabled')).toHaveLength(3);
-    expect(compiled.querySelectorAll('tbody button')).toHaveLength(0);
+    expect(compiled.querySelectorAll('tbody .row-move-button')).toHaveLength(4);
+    expect(
+      compiled.querySelector<HTMLButtonElement>(
+        'tbody tr:first-child .row-move-button[aria-label="Move Authentication service up"]',
+      )?.disabled,
+    ).toBe(true);
+    expect(
+      compiled.querySelector<HTMLButtonElement>(
+        'tbody tr:last-child .row-move-button[aria-label="Move Customer data sync down"]',
+      )?.disabled,
+    ).toBe(true);
 
     orderingToggle.click();
     fixture.detectChanges();
     expect(orderingToggle.getAttribute('aria-checked')).toBe('false');
     expect(compiled.querySelectorAll('tbody .drag-handle')).toHaveLength(0);
     expect(compiled.querySelectorAll('tbody [cdkDragHandle]')).toHaveLength(0);
+    expect(compiled.querySelectorAll('tbody .row-move-button')).toHaveLength(0);
     expect(compiled.querySelectorAll('thead .sort-button:disabled')).toHaveLength(0);
+  });
+
+  it('reorders rows with the move buttons and keeps drag handles available', async () => {
+    const fixture = TestBed.createComponent(OptionThree1);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Ordering mode"]')?.click();
+    fixture.detectChanges();
+
+    const movedRowUpButton = compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label="Move Authentication service up"]',
+    );
+    const movedRowDownButton = compiled.querySelector<HTMLButtonElement>(
+      'button[aria-label="Move Authentication service down"]',
+    );
+    movedRowDownButton?.focus();
+    movedRowDownButton?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(
+      Array.from(compiled.querySelectorAll('.request-name')).map((element) =>
+        element.textContent?.trim(),
+      ),
+    ).toEqual(['Customer data sync', 'Authentication service']);
+    expect(compiled.querySelectorAll('tbody [cdkDragHandle]')).toHaveLength(2);
+    expect(
+      compiled.querySelector<HTMLButtonElement>(
+        'tbody tr:first-child .row-move-button[aria-label="Move Customer data sync up"]',
+      )?.disabled,
+    ).toBe(true);
+    expect(compiled.querySelector('.feedback.success')?.textContent).toContain(
+      'Authentication service moved to position 2',
+    );
+    expect(compiled.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain(
+      'Authentication service moved to position 2. The new order is saved.',
+    );
+    expect(compiled.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    expect(compiled.querySelector('.feedback.success')?.getAttribute('aria-hidden')).toBe('true');
+    expect(document.activeElement).toBe(movedRowUpButton);
+    expect(compiled.querySelectorAll('.row-move-button:focus')).toHaveLength(1);
+
+    movedRowUpButton?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(
+      compiled.querySelector('button[aria-label="Move Authentication service down"]'),
+    );
+    expect(compiled.querySelectorAll('.row-move-button:focus')).toHaveLength(1);
+  });
+
+  it('announces the move while saving and after it completes', async () => {
+    const fixture = TestBed.createComponent(OptionThree1);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled.querySelector<HTMLButtonElement>('button[aria-label="Ordering mode"]')?.click();
+    fixture.detectChanges();
+
+    let completeUpdate!: (requests: OrderedRequest[]) => void;
+    vi.spyOn(TestBed.inject(LocalStorageService), 'updatePosition').mockReturnValue(
+      new Promise((resolve) => {
+        completeUpdate = resolve;
+      }),
+    );
+
+    compiled
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Move Authentication service down"]',
+      )
+      ?.click();
+    fixture.detectChanges();
+
+    const liveRegion = compiled.querySelector('[role="status"][aria-live="polite"]');
+    expect(liveRegion?.textContent).toContain(
+      'Authentication service is moving from position 1 to position 2.',
+    );
+    expect(compiled.querySelector('.request-status')?.getAttribute('aria-hidden')).toBe('true');
+
+    completeUpdate([initialRequests[1], initialRequests[0]]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(liveRegion?.textContent).toContain(
+      'Authentication service moved to position 2. The new order is saved.',
+    );
   });
 
   it('keeps the original order until the user chooses a sort', () => {

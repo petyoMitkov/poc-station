@@ -1,5 +1,14 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  QueryList,
+  ViewChildren,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,6 +17,7 @@ import { OrderedRequest } from '../../models/ordered-request';
 
 type SortColumn = 'order' | 'request' | 'owner';
 type SortDirection = 'ascending' | 'descending';
+type MoveDirection = 'up' | 'down';
 
 @Component({
   imports: [DragDropModule, FormsModule],
@@ -22,6 +32,8 @@ export class OptionThree1 implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  @ViewChildren('moveControl') private moveControls!: QueryList<ElementRef<HTMLButtonElement>>;
+
   protected requests: OrderedRequest[] = [];
   protected ownerFilter = '';
   protected sortColumn: SortColumn | null = null;
@@ -31,6 +43,7 @@ export class OptionThree1 implements OnInit {
   protected loadingRequestId: string | null = null;
   protected errorMessage: string | null = null;
   protected successMessage: string | null = null;
+  protected liveAnnouncement = '';
 
   protected get visibleRequests(): OrderedRequest[] {
     const filter = this.ownerFilter.trim().toLocaleLowerCase();
@@ -76,6 +89,7 @@ export class OptionThree1 implements OnInit {
       this.requests = this.localStorageService.loadRequests();
     } catch (error) {
       this.errorMessage = this.getErrorMessage(error);
+      this.liveAnnouncement = this.errorMessage;
     }
   }
 
@@ -124,8 +138,54 @@ export class OptionThree1 implements OnInit {
     return this.requests.indexOf(request) + 1;
   }
 
+  protected isMoveDisabled(request: OrderedRequest, direction: MoveDirection): boolean {
+    const currentIndex = this.requests.indexOf(request);
+    if (this.isLoading || !this.orderingMode || currentIndex === -1) {
+      return true;
+    }
+
+    return direction === 'up'
+      ? currentIndex === 0
+      : currentIndex === this.requests.length - 1;
+  }
+
   private getSortColumn(value: string | null): SortColumn | null {
     return value === 'order' || value === 'request' || value === 'owner' ? value : null;
+  }
+
+  protected async moveRequest(
+    request: OrderedRequest,
+    direction: MoveDirection,
+    activatedButton: HTMLButtonElement,
+  ): Promise<void> {
+    if (this.isMoveDisabled(request, direction)) {
+      return;
+    }
+
+    activatedButton.blur();
+
+    const currentIndex = this.visibleRequests.indexOf(request);
+    if (currentIndex === -1) {
+      this.errorMessage = 'The selected request is no longer available.';
+      return;
+    }
+
+    await this.reorderRequest(currentIndex, currentIndex + (direction === 'up' ? -1 : 1));
+    this.changeDetector.detectChanges();
+
+    const requestControls = this.moveControls.filter(
+      ({ nativeElement }) => nativeElement.dataset['requestId'] === request.id,
+    );
+    const focusedControl =
+      requestControls.find(
+        ({ nativeElement }) =>
+          nativeElement.dataset['direction'] === direction && !nativeElement.disabled,
+      ) ??
+      requestControls.find(
+        ({ nativeElement }) =>
+          nativeElement.dataset['direction'] !== direction && !nativeElement.disabled,
+      );
+    focusedControl?.nativeElement.focus({ preventScroll: true });
   }
 
   protected async dropRequest(event: CdkDragDrop<OrderedRequest[]>): Promise<void> {
@@ -146,6 +206,7 @@ export class OptionThree1 implements OnInit {
     const targetRequest = this.visibleRequests[targetIndex];
     if (!request || !targetRequest) {
       this.errorMessage = 'The selected request is no longer available.';
+      this.liveAnnouncement = this.errorMessage;
       return;
     }
 
@@ -153,6 +214,7 @@ export class OptionThree1 implements OnInit {
     const currentPosition = this.requests.indexOf(request);
     if (targetPosition === 0 || currentPosition === -1) {
       this.errorMessage = 'The selected request is no longer available.';
+      this.liveAnnouncement = this.errorMessage;
       return;
     }
 
@@ -163,14 +225,17 @@ export class OptionThree1 implements OnInit {
     this.loadingRequestId = request.id;
     this.errorMessage = null;
     this.successMessage = null;
-    this.changeDetector.markForCheck();
+    this.liveAnnouncement = `${request.name} is moving from position ${currentPosition + 1} to position ${targetPosition}.`;
+    this.changeDetector.detectChanges();
 
     try {
       this.requests = await this.localStorageService.updatePosition(request.id, targetPosition);
       this.successMessage = `${request.name} moved to position ${targetPosition}. The new order is saved locally.`;
+      this.liveAnnouncement = `${request.name} moved to position ${targetPosition}. The new order is saved.`;
     } catch (error) {
       this.requests = previousOrder;
       this.errorMessage = this.getErrorMessage(error);
+      this.liveAnnouncement = `${request.name} could not be moved. ${this.errorMessage}`;
     } finally {
       this.isLoading = false;
       this.loadingRequestId = null;

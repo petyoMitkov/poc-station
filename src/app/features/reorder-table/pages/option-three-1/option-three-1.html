@@ -1,12 +1,33 @@
 <div class="page-content">
   <div class="page-eyebrow"><span>OPTION 3.1</span> / TABLE CONTROLS</div>
-  <h1>Drag with search, sorting &amp; ordering mode toggle</h1>
+  <h1>
+    Drag with search, sorting &amp; ordering mode toggle — compliant with EU accessibility
+    requirements
+  </h1>
   <p class="page-intro">
-    Turn on ordering mode to drag rows. Changes save locally after a simulated two-second request.
+    Turn on ordering mode to move rows with the up/down buttons or drag handles. Changes save
+    locally after a simulated two-second request.
   </p>
+  <a
+    class="demo-video-link"
+    href="https://www.youtube.com/watch?v=1bcV3bEgpHQ"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <svg class="youtube-icon" viewBox="0 0 28 20" aria-hidden="true">
+      <rect width="28" height="20" rx="5" fill="#FF0000"></rect>
+      <path d="M11 5.5 19 10l-8 4.5v-9Z" fill="#fff"></path>
+    </svg>
+    Watch the VoiceOver demo video
+    <span aria-hidden="true">↗</span>
+  </a>
+
+  <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+    {{ liveAnnouncement }}
+  </div>
 
   @if (isLoading) {
-    <div class="request-status" role="status" aria-live="polite">
+    <div class="request-status" aria-hidden="true">
       <span class="spinner" aria-hidden="true"></span>
       Saving {{ loadingRequestName }}…
       <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
@@ -14,10 +35,10 @@
   }
 
   @if (successMessage) {
-    <div class="feedback success" role="status" aria-live="polite">{{ successMessage }}</div>
+    <div class="feedback success" aria-hidden="true">{{ successMessage }}</div>
   }
   @if (errorMessage) {
-    <div class="feedback error" role="alert">{{ errorMessage }}</div>
+    <div class="feedback error" aria-hidden="true">{{ errorMessage }}</div>
   }
 
   <section class="table-panel" aria-labelledby="table-title">
@@ -46,6 +67,7 @@
           role="switch"
           aria-label="Ordering mode"
           [attr.aria-checked]="orderingMode"
+          [disabled]="isLoading"
           [class.enabled]="orderingMode"
           (click)="toggleOrderingMode()"
         >
@@ -57,7 +79,7 @@
         <div>
           <span class="ordering-mode-title">Ordering mode</span>
           <span class="ordering-mode-description">
-            Turn on to reorder requests by dragging rows.
+            Turn on to reorder requests with buttons or drag and drop.
           </span>
         </div>
       </div>
@@ -78,7 +100,10 @@
 
     @if (visibleRequests.length > 0) {
       <div class="table-scroll">
-        <table>
+        <table [class.ordering-mode]="orderingMode" aria-describedby="table-title table-note">
+          <caption class="visually-hidden">
+            Service requests, with order, request name and identifier, and owner.
+          </caption>
           <thead>
             <tr>
               <th
@@ -190,11 +215,39 @@
                       title="Drag to reorder"
                     ></span>
                   }
+                  @if (orderingMode) {
+                    <span class="row-move-controls">
+                      <button
+                        type="button"
+                        class="row-move-button"
+                        #moveControl
+                        [attr.data-request-id]="request.id"
+                        data-direction="up"
+                        [attr.aria-label]="'Move ' + request.name + ' up'"
+                        [disabled]="isMoveDisabled(request, 'up')"
+                        (click)="moveRequest(request, 'up', moveControl)"
+                      >
+                        <span aria-hidden="true">↑</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="row-move-button"
+                        #moveControl
+                        [attr.data-request-id]="request.id"
+                        data-direction="down"
+                        [attr.aria-label]="'Move ' + request.name + ' down'"
+                        [disabled]="isMoveDisabled(request, 'down')"
+                        (click)="moveRequest(request, 'down', moveControl)"
+                      >
+                        <span aria-hidden="true">↓</span>
+                      </button>
+                    </span>
+                  }
                   <span class="position-number">{{
                     getPosition(request).toString().padStart(2, '0')
                   }}</span>
                   @if (loadingRequestId === request.id) {
-                    <span class="row-loading" role="status" aria-live="polite">
+                    <span class="row-loading" aria-hidden="true">
                       <span class="row-spinner" aria-hidden="true"></span>
                       Saving
                     </span>
@@ -246,14 +299,14 @@
       </div>
     }
 
-    <div class="table-note">
+    <div class="table-note" id="table-note">
       <span class="note-icon" aria-hidden="true">i</span>
       @if (!orderingMode && !isLoading) {
-        Turn on ordering mode to drag rows. Drag handles appear when ordering is enabled.
+        Turn on ordering mode to move rows with buttons or drag handles.
       } @else if (isLoading) {
         Saving the new order. Reordering is temporarily unavailable.
       } @else {
-        Drag anywhere on a row to move it. The dotted marker indicates draggable rows.
+        Use the up/down buttons or drag handle to move a row. Its position will be announced.
       }
     </div>
   </section>
