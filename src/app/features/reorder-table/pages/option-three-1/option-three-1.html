@@ -5,8 +5,8 @@
     requirements
   </h1>
   <p class="page-intro">
-    Turn on ordering mode to move rows with the up/down buttons or drag handles. Changes save
-    locally after a simulated two-second request.
+    Turn on ordering mode to move rows with the up/down buttons or drag handles. Changes appear
+    immediately and save locally in the background after a simulated two-second delay.
   </p>
   <a
     class="demo-video-link"
@@ -26,19 +26,16 @@
     {{ liveAnnouncement }}
   </div>
 
-  @if (isLoading) {
-    <div class="request-status" aria-hidden="true">
-      <span class="spinner" aria-hidden="true"></span>
-      Saving {{ loadingRequestName }}…
-      <span class="status-detail">SIMULATED REQUEST · 2 SEC</span>
-    </div>
-  }
-
   @if (successMessage) {
     <div class="feedback success" aria-hidden="true">{{ successMessage }}</div>
   }
   @if (errorMessage) {
-    <div class="feedback error" aria-hidden="true">{{ errorMessage }}</div>
+    <div #saveError class="feedback error" role="alert">
+      <span>{{ errorMessage }}</span>
+      @if (failedOrderCanBeRetried) {
+        <button type="button" class="retry-button" (click)="retryOrderSave()">Retry</button>
+      }
+    </div>
   }
 
   <section class="table-panel" aria-labelledby="table-title">
@@ -67,7 +64,6 @@
           role="switch"
           aria-label="Ordering mode"
           [attr.aria-checked]="orderingMode"
-          [disabled]="isLoading"
           [class.enabled]="orderingMode"
           (click)="toggleOrderingMode()"
         >
@@ -201,9 +197,10 @@
             @for (request of visibleRequests; track request.id) {
               <tr
                 cdkDrag
+                #requestRow
+                [attr.data-request-id]="request.id"
                 [cdkDragData]="request"
                 [cdkDragDisabled]="isDragDisabled"
-                [class.updating]="loadingRequestId === request.id"
                 [class.drag-disabled]="isDragDisabled"
               >
                 <td class="order-cell">
@@ -246,16 +243,13 @@
                   <span class="position-number">{{
                     getPosition(request).toString().padStart(2, '0')
                   }}</span>
-                  @if (loadingRequestId === request.id) {
-                    <span class="row-loading" aria-hidden="true">
-                      <span class="row-spinner" aria-hidden="true"></span>
-                      Saving
-                    </span>
-                  }
                 </td>
                 <td class="request-cell">
                   <span class="request-name">{{ request.name }}</span>
                   <span class="request-id">{{ request.id }}</span>
+                  @if (getPosition(request) === 5) {
+                    <span class="failure-demo-label">Move this row to simulate a save error</span>
+                  }
                 </td>
                 <td class="owner-cell">{{ request.owner }}</td>
                 <ng-template cdkDragPreview [matchSize]="true">
@@ -301,10 +295,8 @@
 
     <div class="table-note" id="table-note">
       <span class="note-icon" aria-hidden="true">i</span>
-      @if (!orderingMode && !isLoading) {
+      @if (!orderingMode) {
         Turn on ordering mode to move rows with buttons or drag handles.
-      } @else if (isLoading) {
-        Saving the new order. Reordering is temporarily unavailable.
       } @else {
         Use the up/down buttons or drag handle to move a row. Its position will be announced.
       }

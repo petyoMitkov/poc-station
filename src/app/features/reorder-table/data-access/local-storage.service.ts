@@ -3,6 +3,33 @@ import { OrderedRequest } from '../models/ordered-request';
 
 const STORAGE_KEY = 'poc-station.reorder-table.option-2';
 const UPDATE_DELAY_MS = 2000;
+const SIMULATED_FAILURE_POSITION = 5;
+
+export interface OrderedRequestSnapshot {
+  revision: number;
+  requests: OrderedRequest[];
+}
+
+function isOrderSnapshot(value: unknown): value is OrderedRequestSnapshot {
+  if (typeof value !== 'object' || value === null || !('revision' in value)) {
+    return false;
+  }
+
+  return (
+    typeof value.revision === 'number' &&
+    Number.isInteger(value.revision) &&
+    value.revision >= 0 &&
+    'requests' in value &&
+    Array.isArray(value.requests)
+  );
+}
+
+export class OrderVersionConflictError extends Error {
+  constructor(readonly latestSnapshot: OrderedRequestSnapshot) {
+    super('The service request order changed before this update could be saved.');
+    this.name = 'OrderVersionConflictError';
+  }
+}
 
 const REQUEST_NAMES = [
   'Authentication service',
@@ -60,26 +87,97 @@ const OWNERS = [
 
 @Injectable({ providedIn: 'root' })
 export class LocalStorageService {
+  // A real backend must enforce this queue's version check in a database transaction.
+  private orderUpdateQueue: Promise<void> = Promise.resolve();
+
   loadRequests(): OrderedRequest[] {
+    return this.loadOrderSnapshot().requests;
+  }
+
+  loadOrderSnapshot(): OrderedRequestSnapshot {
     const storedRequests = localStorage.getItem(STORAGE_KEY);
     if (storedRequests === null) {
       const initialRequests = this.createInitialRequests();
-      this.saveRequests(initialRequests);
-      return initialRequests;
+      const initialSnapshot = { revision: 0, requests: initialRequests };
+      this.writeSnapshot(initialSnapshot);
+      return initialSnapshot;
     }
 
-    let parsedRequests: unknown;
+    let parsedValue: unknown;
     try {
-      parsedRequests = JSON.parse(storedRequests);
+      parsedValue = JSON.parse(storedRequests);
     } catch {
       throw new Error('Saved table data is invalid JSON. Clear the saved data and reload.');
     }
 
-    if (!this.isOrderedRequests(parsedRequests)) {
+    // Continue to read the array format written by earlier versions of the demo.
+    if (this.isOrderedRequests(parsedValue)) {
+      return { revision: 0, requests: parsedValue };
+    }
+
+    if (!isOrderSnapshot(parsedValue) || !this.isOrderedRequests(parsedValue.requests)) {
       throw new Error('Saved table data has an invalid format. Clear the saved data and reload.');
     }
 
-    return parsedRequests;
+    return parsedValue;
+  }
+
+  replaceOrder(
+    orderedRequestIds: string[],
+    expectedRevision: number,
+    movedRequestId: string,
+  ): Promise<OrderedRequestSnapshot> {
+    const update = this.orderUpdateQueue.then(() =>
+      this.replaceOrderTransaction(orderedRequestIds, expectedRevision, movedRequestId),
+    );
+
+    // A failed request must not leave the queue rejected and block later updates.
+    this.orderUpdateQueue = update.then(
+      () => undefined,
+      () => undefined,
+    );
+    return update;
+  }
+
+  private async replaceOrderTransaction(
+    orderedRequestIds: string[],
+    expectedRevision: number,
+    movedRequestId: string,
+  ): Promise<OrderedRequestSnapshot> {
+    await this.simulateRequestDelay();
+
+    const currentSnapshot = this.loadOrderSnapshot();
+    if (currentSnapshot.revision !== expectedRevision) {
+      throw new OrderVersionConflictError(currentSnapshot);
+    }
+
+    const requestsById = new Map(currentSnapshot.requests.map((request) => [request.id, request]));
+    const orderedIds = new Set(orderedRequestIds);
+    if (
+      orderedRequestIds.length !== requestsById.size ||
+      orderedIds.size !== requestsById.size ||
+      orderedRequestIds.some((id) => !requestsById.has(id))
+    ) {
+      throw new Error('The new order must contain every request exactly once.');
+    }
+
+    // Demo failure: moving the request currently in row five simulates a backend error.
+    const failedRequestIndex = currentSnapshot.requests.findIndex(
+      ({ id }) => id === movedRequestId,
+    );
+    if (
+      failedRequestIndex === SIMULATED_FAILURE_POSITION - 1 &&
+      orderedRequestIds.indexOf(movedRequestId) !== failedRequestIndex
+    ) {
+      throw new Error('Simulated backend error: the fifth request could not be saved.');
+    }
+
+    const nextSnapshot = {
+      revision: currentSnapshot.revision + 1,
+      requests: orderedRequestIds.map((id) => requestsById.get(id)!),
+    };
+    this.writeSnapshot(nextSnapshot);
+    return nextSnapshot;
   }
 
   async updatePosition(id: string, newPosition: number): Promise<OrderedRequest[]> {
@@ -148,7 +246,12 @@ export class LocalStorageService {
   }
 
   private saveRequests(requests: OrderedRequest[]): void {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(requests));
+    const snapshot = this.loadOrderSnapshot();
+    this.writeSnapshot({ revision: snapshot.revision + 1, requests });
+  }
+
+  private writeSnapshot(snapshot: OrderedRequestSnapshot): void {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
   }
 
   private isOrderedRequests(value: unknown): value is OrderedRequest[] {

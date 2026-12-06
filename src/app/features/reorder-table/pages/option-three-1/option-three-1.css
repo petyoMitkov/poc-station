@@ -94,7 +94,6 @@ h1 {
   border: 0;
 }
 
-.request-status,
 .feedback {
   display: flex;
   align-items: center;
@@ -108,39 +107,6 @@ h1 {
   font-size: 0.8rem;
 }
 
-.status-detail {
-  margin-left: auto;
-  color: #5e6f7d;
-  font-size: 0.54rem;
-}
-
-.spinner,
-.row-spinner {
-  box-sizing: border-box;
-  border: 2px solid #c3dedf;
-  border-top-color: #167f90;
-  border-radius: 50%;
-  animation: spin 700ms linear infinite;
-}
-
-.spinner {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-}
-
-.row-spinner {
-  width: 11px;
-  height: 11px;
-  border-width: 1.5px;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .feedback.success {
   border-color: #d3e8dc;
   background: #f2faf5;
@@ -151,6 +117,29 @@ h1 {
   border-color: #efd2ce;
   background: #fff6f4;
   color: #9c493e;
+  scroll-margin-top: 1rem;
+}
+
+.retry-button {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retry-button:hover {
+  background: #fce9e6;
+}
+
+.retry-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .table-panel {
@@ -452,23 +441,12 @@ tbody tr.updating {
   background: #f2f9fa;
 }
 
-.row-loading {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-left: 0.55rem;
-  color: #188099;
-  font-size: 0.58rem;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
 tbody tr[cdkDrag] {
   cursor: default;
   transition: background-color 150ms ease;
 }
 
-tbody tr[cdkDrag]:hover:not(.updating) {
+tbody tr[cdkDrag]:hover {
   background: #f2f8f9;
 }
 
@@ -541,6 +519,15 @@ tbody tr[cdkDrag].drag-disabled {
 .request-name {
   color: #263d50;
   font-weight: 550;
+}
+
+.failure-demo-label {
+  display: inline-block;
+  margin-top: 0.2rem;
+  color: #9c493e;
+  font-size: 0.62rem;
+  font-weight: 600;
+  white-space: normal;
 }
 
 .request-id {
@@ -632,14 +619,6 @@ tbody tr[cdkDrag]:hover .drag-handle {
     font-size: clamp(1.9rem, 8vw, 2.7rem);
   }
 
-  .request-status {
-    flex-wrap: wrap;
-  }
-
-  .status-detail {
-    margin-left: 1.7rem;
-  }
-
   .panel-heading {
     padding-right: 1rem;
     padding-left: 1rem;
@@ -667,8 +646,6 @@ tbody tr[cdkDrag]:hover .drag-handle {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner,
-  .row-spinner,
   .toggle-thumb,
   .toggle-track,
   tbody tr {

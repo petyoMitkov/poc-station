@@ -6,13 +6,17 @@ import {
   ElementRef,
   OnInit,
   QueryList,
+  ViewChild,
   ViewChildren,
   inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LocalStorageService } from '../../data-access/local-storage.service';
+import {
+  LocalStorageService,
+  OrderVersionConflictError,
+} from '../../data-access/local-storage.service';
 import { OrderedRequest } from '../../models/ordered-request';
 
 type SortColumn = 'order' | 'request' | 'owner';
@@ -33,17 +37,22 @@ export class OptionThree1 implements OnInit {
   private readonly router = inject(Router);
 
   @ViewChildren('moveControl') private moveControls!: QueryList<ElementRef<HTMLButtonElement>>;
+  @ViewChildren('requestRow') private requestRows!: QueryList<ElementRef<HTMLTableRowElement>>;
+  @ViewChild('saveError') private saveErrorElement?: ElementRef<HTMLDivElement>;
 
   protected requests: OrderedRequest[] = [];
   protected ownerFilter = '';
   protected sortColumn: SortColumn | null = null;
   protected sortDirection: SortDirection = 'ascending';
   protected orderingMode = false;
-  protected isLoading = false;
-  protected loadingRequestId: string | null = null;
   protected errorMessage: string | null = null;
   protected successMessage: string | null = null;
   protected liveAnnouncement = '';
+  private orderRevision = 0;
+  private lastSavedRequests: OrderedRequest[] = [];
+  private pendingOrder: { requestIds: string[]; movedRequestId: string } | null = null;
+  private failedOrder: { requestIds: string[]; movedRequestId: string } | null = null;
+  private isSavingOrder = false;
 
   protected get visibleRequests(): OrderedRequest[] {
     const filter = this.ownerFilter.trim().toLocaleLowerCase();
@@ -67,16 +76,6 @@ export class OptionThree1 implements OnInit {
     });
   }
 
-  protected get isDragDisabled(): boolean {
-    return this.isLoading || !this.orderingMode;
-  }
-
-  protected get loadingRequestName(): string {
-    return (
-      this.requests.find((request) => request.id === this.loadingRequestId)?.name ?? 'table order'
-    );
-  }
-
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((queryParams) => {
       this.ownerFilter = queryParams.get('owner') ?? '';
@@ -86,7 +85,10 @@ export class OptionThree1 implements OnInit {
     });
 
     try {
-      this.requests = this.localStorageService.loadRequests();
+      const snapshot = this.localStorageService.loadOrderSnapshot();
+      this.requests = snapshot.requests;
+      this.lastSavedRequests = [...snapshot.requests];
+      this.orderRevision = snapshot.revision;
     } catch (error) {
       this.errorMessage = this.getErrorMessage(error);
       this.liveAnnouncement = this.errorMessage;
@@ -138,9 +140,39 @@ export class OptionThree1 implements OnInit {
     return this.requests.indexOf(request) + 1;
   }
 
+  protected get failedOrderCanBeRetried(): boolean {
+    return this.failedOrder !== null;
+  }
+
+  protected retryOrderSave(): void {
+    if (!this.failedOrder || this.isSavingOrder) {
+      return;
+    }
+
+    const requestsById = new Map(this.lastSavedRequests.map((request) => [request.id, request]));
+    const retryRequests = this.failedOrder.requestIds.map((id) => requestsById.get(id));
+    const savedRequests = retryRequests.filter(
+      (request): request is OrderedRequest => request !== undefined,
+    );
+    if (savedRequests.length !== retryRequests.length) {
+      this.errorMessage = 'The saved requests changed. Reload the page before trying again.';
+      this.liveAnnouncement = this.errorMessage;
+      return;
+    }
+
+    this.requests = savedRequests;
+    this.pendingOrder = this.failedOrder;
+    this.failedOrder = null;
+    this.errorMessage = null;
+    this.successMessage = 'Retrying the order save in the background.';
+    this.liveAnnouncement = this.successMessage;
+    this.changeDetector.detectChanges();
+    void this.flushPendingOrder();
+  }
+
   protected isMoveDisabled(request: OrderedRequest, direction: MoveDirection): boolean {
     const currentIndex = this.requests.indexOf(request);
-    if (this.isLoading || !this.orderingMode || currentIndex === -1) {
+    if (!this.orderingMode || currentIndex === -1) {
       return true;
     }
 
@@ -153,11 +185,11 @@ export class OptionThree1 implements OnInit {
     return value === 'order' || value === 'request' || value === 'owner' ? value : null;
   }
 
-  protected async moveRequest(
+  protected moveRequest(
     request: OrderedRequest,
     direction: MoveDirection,
     activatedButton: HTMLButtonElement,
-  ): Promise<void> {
+  ): void {
     if (this.isMoveDisabled(request, direction)) {
       return;
     }
@@ -170,8 +202,15 @@ export class OptionThree1 implements OnInit {
       return;
     }
 
-    await this.reorderRequest(currentIndex, currentIndex + (direction === 'up' ? -1 : 1));
+    const previousRowTops = new Map(
+      this.requestRows.map(({ nativeElement }) => [
+        nativeElement.dataset['requestId'] ?? '',
+        nativeElement.getBoundingClientRect().top,
+      ]),
+    );
+    this.reorderRequest(currentIndex, currentIndex + (direction === 'up' ? -1 : 1));
     this.changeDetector.detectChanges();
+    this.animateReorderedRows(previousRowTops);
 
     const requestControls = this.moveControls.filter(
       ({ nativeElement }) => nativeElement.dataset['requestId'] === request.id,
@@ -188,7 +227,32 @@ export class OptionThree1 implements OnInit {
     focusedControl?.nativeElement.focus({ preventScroll: true });
   }
 
-  protected async dropRequest(event: CdkDragDrop<OrderedRequest[]>): Promise<void> {
+  private animateReorderedRows(previousRowTops: Map<string, number>): void {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    for (const { nativeElement: row } of this.requestRows) {
+      const requestId = row.dataset['requestId'];
+      const previousTop = requestId ? previousRowTops.get(requestId) : undefined;
+      if (previousTop === undefined || typeof row.animate !== 'function') {
+        continue;
+      }
+
+      const offsetY = previousTop - row.getBoundingClientRect().top;
+      if (offsetY === 0) {
+        continue;
+      }
+
+      // FLIP: animate each row from its old screen position to its new one.
+      row.animate(
+        [{ transform: `translateY(${offsetY}px)` }, { transform: 'translateY(0)' }],
+        { duration: 240, easing: 'ease-out' },
+      );
+    }
+  }
+
+  protected dropRequest(event: CdkDragDrop<OrderedRequest[]>): void {
     if (
       this.isDragDisabled ||
       event.previousIndex === event.currentIndex ||
@@ -198,10 +262,14 @@ export class OptionThree1 implements OnInit {
       return;
     }
 
-    await this.reorderRequest(event.previousIndex, event.currentIndex);
+    this.reorderRequest(event.previousIndex, event.currentIndex);
   }
 
-  private async reorderRequest(currentIndex: number, targetIndex: number): Promise<void> {
+  protected get isDragDisabled(): boolean {
+    return !this.orderingMode;
+  }
+
+  private reorderRequest(currentIndex: number, targetIndex: number): void {
     const request = this.visibleRequests[currentIndex];
     const targetRequest = this.visibleRequests[targetIndex];
     if (!request || !targetRequest) {
@@ -218,29 +286,93 @@ export class OptionThree1 implements OnInit {
       return;
     }
 
-    const previousOrder = [...this.requests];
     moveItemInArray(this.requests, currentPosition, targetPosition - 1);
     this.requests = [...this.requests];
-    this.isLoading = true;
-    this.loadingRequestId = request.id;
     this.errorMessage = null;
-    this.successMessage = null;
-    this.liveAnnouncement = `${request.name} is moving from position ${currentPosition + 1} to position ${targetPosition}.`;
+    this.successMessage = `${request.name} moved to position ${targetPosition}. Saving locally in the background.`;
+    this.liveAnnouncement = `Moved ${request.name} to position ${targetPosition} of ${this.requests.length}.`;
     this.changeDetector.detectChanges();
 
+    // Keep only the newest desired order; the save loop sends it after the active request.
+    this.pendingOrder = {
+      requestIds: this.requests.map(({ id }) => id),
+      movedRequestId: request.id,
+    };
+    void this.flushPendingOrder();
+  }
+
+  private async flushPendingOrder(): Promise<void> {
+    if (this.isSavingOrder) {
+      return;
+    }
+
+    this.isSavingOrder = true;
     try {
-      this.requests = await this.localStorageService.updatePosition(request.id, targetPosition);
-      this.successMessage = `${request.name} moved to position ${targetPosition}. The new order is saved locally.`;
-      this.liveAnnouncement = `${request.name} moved to position ${targetPosition}. The new order is saved.`;
-    } catch (error) {
-      this.requests = previousOrder;
-      this.errorMessage = this.getErrorMessage(error);
-      this.liveAnnouncement = `${request.name} could not be moved. ${this.errorMessage}`;
+      // One request at a time; rapid user moves collapse into the latest pending order.
+      while (this.pendingOrder !== null) {
+        const orderToSave = this.pendingOrder;
+        this.pendingOrder = null;
+
+        try {
+          const savedSnapshot = await this.localStorageService.replaceOrder(
+            orderToSave.requestIds,
+            this.orderRevision,
+            orderToSave.movedRequestId,
+          );
+          this.orderRevision = savedSnapshot.revision;
+          this.lastSavedRequests = [...savedSnapshot.requests];
+
+          if (!this.pendingOrder) {
+            this.successMessage = 'The latest order is saved locally.';
+          }
+        } catch (error) {
+          this.handleOrderSaveError(error, orderToSave);
+          return;
+        }
+      }
     } finally {
-      this.isLoading = false;
-      this.loadingRequestId = null;
+      this.isSavingOrder = false;
       this.changeDetector.markForCheck();
     }
+  }
+
+  private handleOrderSaveError(
+    error: unknown,
+    failedOrder: { requestIds: string[]; movedRequestId: string },
+  ): void {
+    this.pendingOrder = null;
+    this.failedOrder = failedOrder;
+
+    if (error instanceof OrderVersionConflictError) {
+      // Do not retry an order based on stale data; show the authoritative version.
+      this.requests = error.latestSnapshot.requests;
+      this.lastSavedRequests = [...error.latestSnapshot.requests];
+      this.orderRevision = error.latestSnapshot.revision;
+      this.errorMessage =
+        'The order changed elsewhere. The latest saved order has been loaded; please review and try again.';
+    } else {
+      // Revert optimistic UI changes so the table matches the last confirmed order.
+      this.requests = [...this.lastSavedRequests];
+      this.errorMessage = this.getErrorMessage(error);
+    }
+
+    this.successMessage = null;
+    this.liveAnnouncement = `The new order could not be saved. ${this.errorMessage}`;
+    this.changeDetector.detectChanges();
+
+    requestAnimationFrame(() => {
+      const errorElement = this.saveErrorElement?.nativeElement;
+      if (!errorElement) {
+        return;
+      }
+
+      const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const top = errorElement.getBoundingClientRect().top + window.scrollY - 16;
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    });
   }
 
   private getErrorMessage(error: unknown): string {
